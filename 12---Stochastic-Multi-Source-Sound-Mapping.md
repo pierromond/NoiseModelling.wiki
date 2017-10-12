@@ -130,11 +130,13 @@ drop table FENCE_NS if exists;
 Create table FENCE_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom from FENCE;
 ```
  
-# 2. STEP 1 - Positionner + densite les sources sonores
+# 2. STEP 1 - Spatial distribution of the potential sound source of interest
 ## 2.1	Fountain
-* Positionnement des fontaines sauf fontaines wallace (eau potable)
-* Fontaine_loc.sql (3 sec.)
-
+* Choose every fountain in OSM database except wallace fountain.
+``` sql
+drop table fountains if exists;
+create table fountains as select * from POIS_NS where FCLASS = 'fountain' and NAME <> 'Fontaine Wallace';
+```
 ## 2.2 Pedestrians
 ### a) Zones ou il est possible de positionner les pietons « zones marchables »
 * Création de trottoirs: Zone = Trottoirs + Places – parkings +parcs – eau – bâtiments 
@@ -170,7 +172,7 @@ Create table FENCE_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) t
 ## 2.4	Traffic
 * TODO
  
-# 3. STEP 2 - CREER LA MATRICE DE PROPA
+# 3. STEP 2 - Calculation of the sound propagation matrix
 ## 3.1	Tables RECEPTEUR
 * Entrée : buildings_ns.shp
 * ICI IL FAUT PASSER SUR L’AUTRE VERSION DE OG
@@ -184,13 +186,13 @@ Create table FENCE_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) t
 * ICI IL FAUT PASSER SUR L’AUTRE VERSION DE OG
 * PropaS.sql
 
-# 4. STEP 3 - Sound power emission
+# 4. STEP 3 - Stochastic activation of the sound sources for n iterations of the noise map
 ## 4.1 fountain
 ## 4.1 pedestrian
 ## 4.1 traffic
 ## 4.1 bird songs
 
-# 5. STEP 4 - SORTIR DES CARTES DE NIVEAU SONORES
+# 5. STEP 4 - Calculation of original sound indicators
 ## 4.1	Instantanées
 * Leq1s.sql 
 
