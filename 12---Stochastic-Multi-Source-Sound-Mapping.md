@@ -131,16 +131,17 @@ Create table FENCE_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) t
 ```
  
 # 2. STEP 1 - Spatial distribution of the potential sound source of interest
-## 2.1	Fountain
+## 2.1	Fountains
 * Choose every fountain in OSM database except wallace fountain.
 ``` sql
 drop table fountains if exists;
 create table fountains as select * from POIS_NS where FCLASS = 'fountain' and NAME <> 'Fontaine Wallace';
 ```
 ## 2.2 Pedestrians
-### a) Zones ou il est possible de positionner les pietons « zones marchables »
-* Création de trottoirs: Zone = Trottoirs + Places – parkings +parcs – eau – bâtiments 
-* //TODO : enlever le centre des ronds points
+### a) Define "walkable" areas
+* Create walkable areas defined as 
+> walkable areas = Sidewalks + pedestrian paths + Public square + parks – parkings - waterways – buildings
+* _// TODO : remove also the roundabout areas._
 * pieton_loc.sql
 
 ### b) CALCUL DE LA DENSITE des pietons en fonction de lequation de leo
