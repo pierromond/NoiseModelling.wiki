@@ -6,7 +6,7 @@ In this tutorial, we will create multi-source sound maps from the framework desc
 ## 1.1 Import geographic database from geofabrik
 * Import geofabrik database shapefiles from [http://download.geofabrik.de/europe/france/pays-de-la-loire-latest-free.shp.zip](http://download.geofabrik.de/europe/france/pays-de-la-loire-latest-free.shp.zip)
 ## 1.2 Import to OrbisGis and fence the data 
-* Import geofabrik database folder (gis.osm.*.shp) in OrbisGis v.>5.0
+* Add geofabrik database folder (gis.osm.*.shp) in OrbisGis v.>5.1 (don't forgot to only select *.shp to import)
 * Import the data and extract information only on the study area (you can download fence.shp on [http://...](http://...) or draw it)
 ``` sql
 drop table buildings_geof if exists;
@@ -63,16 +63,71 @@ create table water_a as select g.* from "GIS.OSM_WATER_A_FREE_1" g, FENCE f wher
 drop table water_ways if exists;
 create table water_ways as select g.* from "GIS.OSM_WATERWAYS_FREE_1" g, FENCE f where g.the_geom  && f.the_geom;
 ```
-## 1.2 Mettre dans le format de coordonnes voulu
-* Transformer du WGS84 (4326) en lambert 93 par exemple (2154)
-* Coords.sql (3 sec.)
-
+## 1.2 Transform to Lambert 93 coordinate system
+* Transform from WGS84 (4326) to Lambert93 (2154)
 ``` sql
 drop table NATURAL_A_NS if exists;
 Create table NATURAL_A_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, OSM_ID, CODE, FCLASS, NAME from "NATURAL_A_GEOF";
 
 drop table NATURAL_NS if exists;
 Create table NATURAL_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from "NATURAL_FREE_GEOF";
+
+drop table TRAFFIC_NS if exists;
+Create table TRAFFIC_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from TRAFFIC ;
+
+drop table TRAFFIC_A_NS if exists;
+Create table TRAFFIC_A_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME from TRAFFIC_A ;
+
+drop table PLACES_NS if exists;
+Create table PLACES_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, POPULATION, OSM_ID from PLACE ;
+
+drop table POFW_NS if exists;
+Create table POFW_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from POFW ;
+
+drop table POFW_A_NS if exists;
+Create table POFW_A_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from POFW_A ;
+
+drop table POIS_NS if exists;
+Create table POIS_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from POIS ;
+
+drop table POIS_A_NS if exists;
+Create table POIS_A_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from POIS_A ;
+
+drop table TRANSPORT_NS if exists;
+Create table TRANSPORT_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from TRANSPORT ;
+
+drop table TRANSPORT_A_NS if exists;
+Create table TRANSPORT_A_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from TRANSPORT_A ;
+
+drop table WATER_A_NS if exists;
+Create table WATER_A_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from WATER_A ;
+
+drop table ROADS_S if exists;
+create table ROADS_S as select ST_UNION(the_geom) the_geom, PK, OSM_ID, CODE, FCLASS, NAME, REF, ONEWAY, MAXSPEED, LAYER, BRIDGE, TUNNEL from roads;
+
+drop table ROADS_NS if exists;
+Create table ROADS_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, OSM_ID, CODE, FCLASS, NAME, REF, ONEWAY, MAXSPEED, LAYER, BRIDGE, TUNNEL from ROADS_S ;
+
+drop table WATERWAYS_S if exists;
+Create table WATERWAYS_S as select ST_UNION(the_geom) the_geom, PK, CODE, FCLASS, NAME from WATER_WAYS ;
+
+drop table WATERWAYS_NS if exists;
+Create table WATERWAYS_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME from WATERWAYS_S ;
+
+drop table RAILWAYS_S if exists;
+Create table RAILWAYS_S as select ST_UNION(the_geom) the_geom, PK, CODE, FCLASS, NAME from RAILWAYS ;
+
+drop table RAILWAYS_NS if exists;
+Create table RAILWAYS_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME from RAILWAYS_S ;
+
+drop table BUILDINGS_NS if exists;
+Create table BUILDINGS_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from BUILDINGS_GEOF ;
+
+drop table LANDUSE_NS if exists;
+Create table LANDUSE_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom, PK, CODE, FCLASS, NAME, OSM_ID from LANDUSE_GEOF ;
+
+drop table FENCE_NS if exists;
+Create table FENCE_NS as select ST_TRANSFORM(ST_SETSRID(THE_GEOM, 4326), 2154) the_geom from FENCE;
 ```
  
 # 2. STEP 1 - Positionner + densite les sources sonores
