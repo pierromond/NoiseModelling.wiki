@@ -139,10 +139,111 @@ create table fountains as select * from POIS_NS where FCLASS = 'fountain' and NA
 ```
 ## 2.2 Pedestrians
 ### a) Define "walkable" areas
+* Create pedestrian walkways defined as 
+> pedestrian walkways with a 10m buffer 
+``` sql
+drop table pedestrian_walkways if exists;
+create table pedestrian_walkways as select ST_UNION(ST_ACCUM((ST_BUFFER(the_geom, 10)))) the_geom from ROADS_NS
+where FCLASS <> 'pedestrian' 
+and FCLASS <> 'path'
+  and FCLASS <>   'footway'
+    and FCLASS <> 'living_street'
+   and FCLASS <>  'crossing'
+   and FCLASS <>  'steps';
+```
+* Create sidewalks defined as 
+> road with large buffer (roads) + road with smaller buffer (sidewalks) - roads large buffer (roads)
+``` sql
+drop table Roads_large if exists;
+create table Roads_large(the_geom geometry, wb float, FCLASS TEXT, PK float) as select the_geom,
+CASEWHEN(FCLASS='primary', 7,
+CASEWHEN(FCLASS='primary_link', 7,
+CASEWHEN(FCLASS='secondary',3,
+CASEWHEN(FCLASS='secondary_link',3,
+CASEWHEN(FCLASS='tertiary',1.75,
+CASEWHEN(FCLASS='tertiary_link',1.75,
+CASEWHEN(FCLASS='motorway',7,
+CASEWHEN(FCLASS='motorway_link',7,
+CASEWHEN(FCLASS='trunk',7,
+CASEWHEN(FCLASS='trunk_link',7,
+CASEWHEN(FCLASS='service',1.75,
+CASEWHEN(FCLASS='cycleway',1.75,
+CASEWHEN(FCLASS='residential',3.5,
+CASEWHEN(FCLASS='bus_guideway',1.75,
+CASEWHEN(FCLASS='escape',1.75,
+CASEWHEN(FCLASS='raceway',3.5,
+CASEWHEN(FCLASS='road',1.75,
+CASEWHEN(FCLASS='unclassified',3,0)))))))))))))))))), FCLASS, PK FROM ROADS_NS;
+
+drop table Roads if exists;
+create table Roads(the_geom geometry) as select ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, wb))) FROM Roads_large;
+
+drop table Roads_small if exists;
+create table Roads_small(the_geom geometry, lt float, FCLASS TEXT, PK float) as select the_geom,
+CASEWHEN(FCLASS='primary', 3,
+CASEWHEN(FCLASS='primary_link', 3,
+CASEWHEN(FCLASS='secondary',3,
+CASEWHEN(FCLASS='secondary_link',3,
+CASEWHEN(FCLASS='tertiary',2,
+CASEWHEN(FCLASS='tertiary_link',2,
+CASEWHEN(FCLASS='motorway',3,
+CASEWHEN(FCLASS='motorway_link',3,
+CASEWHEN(FCLASS='trunk',3,
+CASEWHEN(FCLASS='trunk_link',3,
+CASEWHEN(FCLASS='service',2,
+CASEWHEN(FCLASS='cycleway',2,
+CASEWHEN(FCLASS='residential',2.5,
+CASEWHEN(FCLASS='bus_guideway',2,
+CASEWHEN(FCLASS='escape',1.5,
+CASEWHEN(FCLASS='raceway',1.5,
+CASEWHEN(FCLASS='road',1.5,
+CASEWHEN(FCLASS='unclassified',1.5,0)))))))))))))))))), FCLASS, PK FROM ROADS_NS;
+
+drop table sidewalks_roads if exists;
+create table sidewalks_roads(the_geom geometry) as select ST_UNION(ST_ACCUM(ST_BUFFER(a.the_geom, a.wb+b.lt))) FROM roads_large a, roads_small b where a.PK=b.PK;
+
+drop table sidewalks if exists;
+create table sidewalks as select ST_DIFFERENCE(st_union(st_accum(b.the_geom)), st_union(st_accum(a.the_geom))) the_geom from roads a, sidewalks_roads b;
+```
 * Create walkable areas defined as 
 > walkable areas = Sidewalks + pedestrian paths + Public square + parks – parkings - waterways – buildings
-* _// TODO : remove also the roundabout areas._
-* pieton_loc.sql
+``` sql
+drop table parks if exists;
+create table parks as select * from POIS_A_NS where FCLASS = 'park';
+
+drop table sidewalks_walkways if exists;
+create table sidewalks_walkways as select * from pedestrian_walkways union select * from sidewalks ;
+
+drop table PARKINGS if exists;
+create table PARKINGS as select ST_UNION(ST_ACCUM(the_geom)) the_geom from TRAFFIC_A_NS where FCLASS <> 'parking_underground';
+
+drop table roads_GROUP_BY_NAME if exists;
+create table roads_GROUP_BY_NAME as select name, st_union(st_accum(the_geom)) the_geom from ROADS_NS group by name;
+
+drop table PLACES_BEF if exists;
+create table PLACES_BEF as select name, st_polygonize(the_geom) the_geom from roads_GROUP_BY_NAME where name<>'';
+
+drop table PLACES if exists;
+create table PLACES as select name, the_geom from PLACES_BEF where ST_GeometryType(the_geom)<>'null';
+
+drop table sidewalks_walkways_places if exists;
+create table sidewalks_walkways_places as select the_geom from sidewalks_walkways union select the_geom from PLACES;
+
+drop table DIFFERENCE_1 if exists;
+create table DIFFERENCE_1 as select ST_DIFFERENCE(st_union(st_accum(b.the_geom)), st_union(st_accum(a.the_geom))) the_geom from sidewalks_walkways_places b, WATER_A_NS a;
+
+drop table DIFFERENCE_2 if exists;
+create table DIFFERENCE_2 as select ST_DIFFERENCE(b.the_geom, st_union(st_accum(a.the_geom))) the_geom from buildings_ns a, DIFFERENCE_1 b;
+
+drop table DIFFERENCE_3 if exists;
+create table DIFFERENCE_3 as select ST_DIFFERENCE(st_union(st_accum(b.the_geom)), st_union(st_accum(a.the_geom))) the_geom from PARKINGS a, DIFFERENCE_2 b;
+
+drop table if exists ZPB_explode;
+create table ZPB_explode as SELECT * FROM ST_Explode('DIFFERENCE_3');
+
+drop table ZPB_zone if exists;
+create table ZPB_zone as select g.* from ZPB_explode g, FENCE_NS f where g.the_geom  && f.the_geom;
+```
 
 ### b) CALCUL DE LA DENSITE des pietons en fonction de lequation de leo
 * Entrée : taille du quadrillage
