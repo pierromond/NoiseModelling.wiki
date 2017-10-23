@@ -1,8 +1,10 @@
 # 1. Introduction
 In this tutorial, we will create multi-source sound maps from the framework described in Aumond et al., 2017.
-The sound maps are built on the open-source GIS software OrbisGis [http://orbisgis.org], based on the free databases Open Street Map and Geofabrik.
-In the given example, the sources of interest are fountains, human voices, bird songs and road traffic. However, if necessary the modelling can be exted to any other source of interest.  
+The sound maps are built on the open-source GIS software [OrbisGIS](http://orbisgis.org), based on the free databases Open Street Map and Geofabrik.
+
+In the given example, the sources of interest are fountains, human voices, bird songs and road traffic. However, if necessary the modelling can be extend to any other source of interest.  
 >**Contact: pierre.aumond@ifsttar.fr**
+
 # 2. Table of contents
 <!-- TOC -->
 - [1. Introduction](#1-introduction)
